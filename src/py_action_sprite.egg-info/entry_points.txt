@@ -1,0 +1,3 @@
+[console_scripts]
+pyactionsprite = py_action_sprite.cli.main:main
+pyactionsprite-web = py_action_sprite.web.app:main

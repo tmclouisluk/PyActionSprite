@@ -1,0 +1,9 @@
+README.md
+pyproject.toml
+src/py_action_sprite/__init__.py
+src/py_action_sprite.egg-info/PKG-INFO
+src/py_action_sprite.egg-info/SOURCES.txt
+src/py_action_sprite.egg-info/dependency_links.txt
+src/py_action_sprite.egg-info/entry_points.txt
+src/py_action_sprite.egg-info/requires.txt
+src/py_action_sprite.egg-info/top_level.txt

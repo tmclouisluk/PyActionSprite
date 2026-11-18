@@ -1,0 +1,1 @@
+"""PyActionSprite test suite."""

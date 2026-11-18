@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "py-action-sprite"
+version = "0.1.0"
+description = "Local AI-powered 2D character action sprite generation pipeline"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "py-remove-background>=0.1.0",
+    "opencv-python>=4.10.0",
+    "pillow>=10.0.0",
+    "numpy>=1.26.0",
+    "scipy>=1.11.0",
+    "pydantic>=2.0.0",
+    "click>=8.1.0",
+    "typer>=0.12.0",
+    "rich>=13.0.0",
+    "imageio>=2.30.0",
+]
+
+[project.optional-dependencies]
+gui = [
+    "gradio>=4.0.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-mock>=3.12.0",
+]
+
+[project.scripts]
+pyactionsprite = "py_action_sprite.cli.main:main"
+pyactionsprite-web = "py_action_sprite.web.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["src"]

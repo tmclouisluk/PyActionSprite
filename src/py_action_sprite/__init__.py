@@ -1,5 +1,13 @@
 """PyActionSprite: Local AI-Powered 2D Character Action Sprite Generation Pipeline."""
 
+from py_action_sprite.core.postprocess import (
+    GroundAnchor,
+    PyReBackBridge,
+    StabilizationResult,
+    detect_foot_contact,
+    refine_frame_edges,
+    remove_input_background,
+)
 from py_action_sprite.domain import (
     ActionType,
     AnchorMode,
@@ -32,6 +40,7 @@ __all__ = [
     "Bone",
     "ConfigurationError",
     "Frame",
+    "GroundAnchor",
     "JointType",
     "Keypoint",
     "KinematicError",
@@ -40,9 +49,14 @@ __all__ = [
     "PipelineResult",
     "PoseTransform",
     "PyActionSpriteError",
+    "PyReBackBridge",
     "PyReBackBridgeError",
     "RigModel",
     "RiggingError",
     "SpriteAtlas",
     "SquashStretchConfig",
+    "StabilizationResult",
+    "detect_foot_contact",
+    "refine_frame_edges",
+    "remove_input_background",
 ]

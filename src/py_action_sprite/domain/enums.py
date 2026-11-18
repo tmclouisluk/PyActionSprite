@@ -1,7 +1,7 @@
 """Domain enumerations for PyActionSprite."""
 
 from enum import Enum
-from typing import Any
+from typing import Any, Union
 
 
 class ActionType(str, Enum):
@@ -16,9 +16,13 @@ class ActionType(str, Enum):
     DASH = "dash"
 
     @classmethod
-    def from_str(cls, value: str) -> "ActionType":
-        """Convert a string to ActionType, case-insensitively."""
-        normalized = value.strip().lower()
+    def from_str(cls, value: Union[str, "ActionType"]) -> "ActionType":
+        """Convert a string or enum instance to ActionType, case-insensitively."""
+        if isinstance(value, cls):
+            return value
+        normalized = str(value).strip().lower()
+        if "." in normalized:
+            normalized = normalized.split(".")[-1]
         for member in cls:
             if member.value == normalized or member.name.lower() == normalized:
                 return member
@@ -44,9 +48,13 @@ class AtlasLayout(str, Enum):
     INDIVIDUAL_FRAMES = "individual_frames"
 
     @classmethod
-    def from_str(cls, value: str) -> "AtlasLayout":
-        """Convert a string or alias to AtlasLayout."""
-        normalized = value.strip().lower()
+    def from_str(cls, value: Union[str, "AtlasLayout"]) -> "AtlasLayout":
+        """Convert a string, alias, or enum instance to AtlasLayout."""
+        if isinstance(value, cls):
+            return value
+        normalized = str(value).strip().lower()
+        if "." in normalized:
+            normalized = normalized.split(".")[-1]
         aliases = {
             "horizontal_strip": cls.HORIZONTAL_STRIP,
             "strip": cls.HORIZONTAL_STRIP,
@@ -85,9 +93,13 @@ class AnchorMode(str, Enum):
     CUSTOM_OFFSET = "custom_offset"
 
     @classmethod
-    def from_str(cls, value: str) -> "AnchorMode":
-        """Convert a string to AnchorMode, case-insensitively."""
-        normalized = value.strip().lower()
+    def from_str(cls, value: Union[str, "AnchorMode"]) -> "AnchorMode":
+        """Convert a string or enum instance to AnchorMode, case-insensitively."""
+        if isinstance(value, cls):
+            return value
+        normalized = str(value).strip().lower()
+        if "." in normalized:
+            normalized = normalized.split(".")[-1]
         for member in cls:
             if member.value == normalized or member.name.lower() == normalized:
                 return member
@@ -156,9 +168,13 @@ class ManifestFormat(str, Enum):
     GENERIC_JSON = "generic_json"
 
     @classmethod
-    def from_str(cls, value: str) -> "ManifestFormat":
-        """Convert an engine string or shorthand to ManifestFormat."""
-        normalized = value.strip().lower()
+    def from_str(cls, value: Union[str, "ManifestFormat"]) -> "ManifestFormat":
+        """Convert an engine string, shorthand, or enum instance to ManifestFormat."""
+        if isinstance(value, cls):
+            return value
+        normalized = str(value).strip().lower()
+        if "." in normalized:
+            normalized = normalized.split(".")[-1]
         aliases = {
             "godot": cls.GODOT_4,
             "godot_4": cls.GODOT_4,

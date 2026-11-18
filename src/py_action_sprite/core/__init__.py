@@ -1,5 +1,26 @@
 """Core processing and animation engines for PyActionSprite."""
 
+from py_action_sprite.core.actions import (
+    ActionRegistry,
+    AttackAction,
+    BaseKinematicAction,
+    DashAction,
+    HurtAction,
+    IdleAction,
+    JumpAction,
+    KinematicAction,
+    RunCycleAction,
+    SquashStretchEngine,
+    WalkCycleAction,
+)
+from py_action_sprite.core.postprocess import (
+    GroundAnchor,
+    PyReBackBridge,
+    StabilizationResult,
+    detect_foot_contact,
+    refine_frame_edges,
+    remove_input_background,
+)
 from py_action_sprite.core.rigging import (
     ContourExtractor,
     DelaunayMeshGenerator,
@@ -12,12 +33,29 @@ from py_action_sprite.core.rigging import (
 )
 
 __all__ = [
+    "ActionRegistry",
+    "AttackAction",
+    "BaseKinematicAction",
     "ContourExtractor",
+    "DashAction",
     "DelaunayMeshGenerator",
+    "GroundAnchor",
+    "HurtAction",
+    "IdleAction",
     "JointDetector",
     "JointEstimator",
+    "JumpAction",
+    "KinematicAction",
     "MeshGenerator",
+    "PyReBackBridge",
+    "RunCycleAction",
     "SkinningEngine",
     "SkinningWeights",
+    "SquashStretchEngine",
+    "StabilizationResult",
+    "WalkCycleAction",
     "build_rig",
+    "detect_foot_contact",
+    "refine_frame_edges",
+    "remove_input_background",
 ]

@@ -5,6 +5,7 @@ from typing import Any, Callable, Dict, List, Optional, Type, Union
 from py_action_sprite.domain.enums import EngineType
 from py_action_sprite.core.engines.base import IAnimationEngine
 from py_action_sprite.core.engines.animated_drawings import AnimatedDrawingsEngine
+from py_action_sprite.core.engines.comfyui.engine import ComfyUIEngine
 from py_action_sprite.core.engines.neural_tps import NeuralWarpingEngine
 from py_action_sprite.core.engines.procedural import ProceduralMeshEngine
 
@@ -16,6 +17,7 @@ class EngineFactory:
         "animated_drawings": AnimatedDrawingsEngine,
         "neural_tps": NeuralWarpingEngine,
         "procedural": ProceduralMeshEngine,
+        "comfyui": ComfyUIEngine,
     }
 
     @classmethod
@@ -67,6 +69,9 @@ class EngineFactory:
             "tpsmm": "neural_tps",
             "neural": "neural_tps",
             "mesh": "procedural",
+            "comfy": "comfyui",
+            "sd": "comfyui",
+            "diffusion": "comfyui",
         }
         key = alias_map.get(key, key)
 

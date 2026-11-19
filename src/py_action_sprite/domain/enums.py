@@ -45,6 +45,7 @@ class EngineType(str, Enum):
     ANIMATED_DRAWINGS = "animated_drawings"
     NEURAL_TPS = "neural_tps"
     PROCEDURAL = "procedural"
+    COMFYUI = "comfyui"
 
     @classmethod
     def from_str(cls, value: Union[str, "EngineType"]) -> "EngineType":

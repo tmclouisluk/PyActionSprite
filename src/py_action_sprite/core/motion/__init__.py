@@ -6,6 +6,9 @@ from py_action_sprite.core.motion.bvh_parser import (
     BVHParser,
     BVHParseError,
 )
+from py_action_sprite.core.motion.openpose_renderer import (
+    OpenPoseRenderer,
+)
 from py_action_sprite.core.motion.retargeter import (
     MotionRetargeter,
     RetargetingConfig,
@@ -17,5 +20,6 @@ __all__ = [
     "BVHParser",
     "BVHParseError",
     "MotionRetargeter",
+    "OpenPoseRenderer",
     "RetargetingConfig",
 ]

@@ -220,6 +220,8 @@ class PipelineConfig(BaseModel):
     export_frames: bool = False
     export_gif: bool = True
     export_json: bool = True
+    refine_edges: bool = False
+    clean_input: Optional[bool] = None
 
     @field_validator("action", mode="before")
     @classmethod

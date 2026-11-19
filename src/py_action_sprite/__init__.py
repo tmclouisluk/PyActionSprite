@@ -67,11 +67,14 @@ from py_action_sprite.domain import (
     SquashStretchConfig,
 )
 
+from py_action_sprite.services import ActionSpritePipeline
+
 __version__ = "0.1.0"
 
 __all__ = [
     "__version__",
     "ActionRegistry",
+    "ActionSpritePipeline",
     "ActionType",
     "AnchorMode",
     "AnimatedPreviewGenerator",

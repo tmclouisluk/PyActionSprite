@@ -11,6 +11,7 @@ from py_action_sprite.domain.exceptions import (
     AtlasPackError,
     ConfigurationError,
     KinematicError,
+    ManifestError,
     PyActionSpriteError,
     PyReBackBridgeError,
     RiggingError,
@@ -41,6 +42,7 @@ __all__ = [
     "AtlasPackError",
     "PyReBackBridgeError",
     "ConfigurationError",
+    "ManifestError",
     # Models
     "SquashStretchConfig",
     "Keypoint",

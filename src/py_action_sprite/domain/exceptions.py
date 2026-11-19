@@ -23,3 +23,7 @@ class PyReBackBridgeError(PyActionSpriteError):
 
 class ConfigurationError(PyActionSpriteError):
     """Raised when configuration parameters or validation rules are violated."""
+
+
+class ManifestError(PyActionSpriteError):
+    """Raised when generating, exporting, or validating game engine sprite sheet manifest fails."""

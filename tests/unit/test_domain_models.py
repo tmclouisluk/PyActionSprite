@@ -18,6 +18,7 @@ from py_action_sprite.domain.exceptions import (
     AtlasPackError,
     ConfigurationError,
     KinematicError,
+    ManifestError,
     PyActionSpriteError,
     PyReBackBridgeError,
     RiggingError,
@@ -182,6 +183,7 @@ class TestCustomExceptions:
         assert issubclass(AtlasPackError, PyActionSpriteError)
         assert issubclass(PyReBackBridgeError, PyActionSpriteError)
         assert issubclass(ConfigurationError, PyActionSpriteError)
+        assert issubclass(ManifestError, PyActionSpriteError)
 
     def test_exception_catching_polymorphism(self):
         try:

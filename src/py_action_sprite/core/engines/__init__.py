@@ -2,6 +2,12 @@
 
 from py_action_sprite.core.engines.animated_drawings import AnimatedDrawingsEngine
 from py_action_sprite.core.engines.base import IAnimationEngine
+from py_action_sprite.core.engines.neural_tps import (
+    ModelNotFoundError,
+    NeuralWarpingEngine,
+    TPSConfig,
+    TPSModelManager,
+)
 from py_action_sprite.core.engines.procedural import (
     ContinuousPhaseSampler,
     ForwardKinematics,
@@ -12,6 +18,10 @@ from py_action_sprite.core.engines.procedural import (
 __all__ = [
     "AnimatedDrawingsEngine",
     "IAnimationEngine",
+    "ModelNotFoundError",
+    "NeuralWarpingEngine",
+    "TPSConfig",
+    "TPSModelManager",
     "ContinuousPhaseSampler",
     "ForwardKinematics",
     "ProceduralMeshEngine",

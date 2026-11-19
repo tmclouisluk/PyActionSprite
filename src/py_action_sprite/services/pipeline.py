@@ -18,6 +18,7 @@ import numpy as np
 from PIL import Image
 
 from py_action_sprite.core.engines.base import IAnimationEngine
+from py_action_sprite.core.engines.factory import EngineFactory
 from py_action_sprite.core.engines.procedural import ProceduralMeshEngine
 from py_action_sprite.core.packer.atlas_packer import AtlasPacker, ISpritePacker
 from py_action_sprite.core.packer.manifest import ManifestGenerator
@@ -151,8 +152,18 @@ class ActionSpritePipeline:
         # 3. Rigging & Skeletal Mesh Construction
         character_rig = rig if rig is not None else build_rig(clean_character)
 
-        # 4. Kinematic Frame Generation & Mesh Warping
-        raw_frames = self.engine.render_animation(
+        # 4. Resolve generation engine backend
+        if engine is not None:
+            active_engine = EngineFactory.create_engine(engine)
+        elif config is not None and config.engine and config.engine != self.engine.name:
+            active_engine = EngineFactory.create_engine(config.engine)
+        elif effective_config.engine and effective_config.engine != self.engine.name:
+            active_engine = EngineFactory.create_engine(effective_config.engine)
+        else:
+            active_engine = self.engine
+
+        # 5. Kinematic Frame Generation & Mesh Warping
+        raw_frames = active_engine.render_animation(
             image=clean_character,
             action=effective_config.action,
             number_of_frames=effective_config.number_of_frames,

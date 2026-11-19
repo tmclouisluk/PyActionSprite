@@ -177,6 +177,13 @@ def _resolve_batch_inputs(input_pattern: str) -> List[Path]:
     help="Apply 3-tier sub-pixel edge refinement and color despill.",
 )
 @click.option(
+    "--engine",
+    default="animated_drawings",
+    show_default=True,
+    type=click.Choice(["animated_drawings", "neural_tps", "procedural"], case_sensitive=False),
+    help="Animation generation engine backend.",
+)
+@click.option(
     "--margin",
     default=10,
     show_default=True,
@@ -223,6 +230,7 @@ def cli(
     clean_input: Optional[bool],
     refine_edges: bool,
     margin: int,
+    engine: str,
     batch: bool,
     quiet: bool,
     verbose: bool,
@@ -313,6 +321,7 @@ def cli(
                         export_json=export_json,
                         clean_input=clean_input,
                         refine_edges=refine_edges,
+                        engine=engine.lower(),
                     )
                     duration = time.perf_counter() - t0
                     results.append((item, res, duration))
@@ -367,6 +376,7 @@ def cli(
                             export_json=export_json,
                             clean_input=clean_input,
                             refine_edges=refine_edges,
+                            engine=engine.lower(),
                         )
                 else:
                     res = pipeline.generate(
@@ -385,6 +395,7 @@ def cli(
                         export_json=export_json,
                         clean_input=clean_input,
                         refine_edges=refine_edges,
+                        engine=engine.lower(),
                     )
 
                 duration = time.perf_counter() - t0

@@ -39,6 +39,35 @@ class ActionType(str, Enum):
         return None
 
 
+class EngineType(str, Enum):
+    """Animation generation engine backend."""
+
+    ANIMATED_DRAWINGS = "animated_drawings"
+    NEURAL_TPS = "neural_tps"
+    PROCEDURAL = "procedural"
+
+    @classmethod
+    def from_str(cls, value: Union[str, "EngineType"]) -> "EngineType":
+        """Convert a string or enum instance to EngineType, case-insensitively."""
+        if isinstance(value, cls):
+            return value
+        normalized = str(value).strip().lower().replace("-", "_")
+        for member in cls:
+            if member.value == normalized or member.name.lower() == normalized:
+                return member
+        valid = [m.value for m in cls]
+        raise ValueError(f"Unknown engine type '{value}'. Expected one of {valid}")
+
+    @classmethod
+    def _missing_(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            try:
+                return cls.from_str(value)
+            except ValueError:
+                return None
+        return None
+
+
 class AtlasLayout(str, Enum):
     """Layout strategy for packed sprite sheets (Feature 6.3)."""
 

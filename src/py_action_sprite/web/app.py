@@ -127,6 +127,7 @@ class WebStudioService:
         squash_stretch: bool = True,
         ground_alignment: bool = True,
         refine_edges: bool = True,
+        engine: str = "animated_drawings",
     ) -> WebStudioGenerationResult:
         """Execute the end-to-end generation pipeline and cache results for UI interaction.
 
@@ -168,6 +169,7 @@ class WebStudioService:
             squash_stretch=bool(squash_stretch),
             ground_alignment=bool(ground_alignment),
             refine_edges=bool(refine_edges),
+            engine=engine,
             output_path=atlas_out_path,
             export_gif=True,
             export_json=True,
@@ -354,6 +356,13 @@ def build_web_studio(
                         choices=manifest_choices,
                         value="generic",
                     )
+                    engine_choices = ["animated_drawings", "neural_tps", "procedural"]
+                    engine_dropdown = gr.Dropdown(
+                        label="Animation Generation Engine",
+                        choices=engine_choices,
+                        value="animated_drawings",
+                        info="animated_drawings: Meta 2.5D Puppet (100% sharp) | neural_tps: ONNX Flow | procedural: Legacy Mesh",
+                    )
                     with gr.Row():
                         squash_checkbox = gr.Checkbox(
                             label="Squash & Stretch (Feature 6.2)",
@@ -440,6 +449,7 @@ def build_web_studio(
             squash: bool,
             anchor: bool,
             refine: bool,
+            eng: str,
             onion_active: bool,
         ):
             if img is None:
@@ -465,6 +475,7 @@ def build_web_studio(
                 squash_stretch=squash,
                 ground_alignment=anchor,
                 refine_edges=refine,
+                engine=eng,
             )
 
             display_img = (
@@ -504,6 +515,7 @@ def build_web_studio(
                 squash_checkbox,
                 anchor_checkbox,
                 refine_checkbox,
+                engine_dropdown,
                 onion_skin_checkbox,
             ],
             outputs=[

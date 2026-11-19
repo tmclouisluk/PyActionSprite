@@ -262,10 +262,11 @@ class PipelineConfig(BaseModel):
     @field_validator("engine")
     @classmethod
     def _validate_engine(cls, v: str) -> str:
-        valid_engines = {"procedural", "neural_tps"}
-        if v not in valid_engines:
+        valid_engines = {"procedural", "neural_tps", "animated_drawings"}
+        val = str(v).lower().replace("-", "_")
+        if val not in valid_engines:
             raise ValueError(f"engine must be one of {valid_engines}, got '{v}'")
-        return v
+        return val
 
 
 class PipelineResult(BaseModel):

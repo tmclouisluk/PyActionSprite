@@ -4,6 +4,7 @@ from py_action_sprite.domain.enums import (
     ActionType,
     AnchorMode,
     AtlasLayout,
+    EngineType,
     JointType,
     ManifestFormat,
 )
@@ -33,6 +34,7 @@ __all__ = [
     "ActionType",
     "AtlasLayout",
     "AnchorMode",
+    "EngineType",
     "JointType",
     "ManifestFormat",
     # Exceptions

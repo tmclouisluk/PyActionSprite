@@ -1,5 +1,7 @@
 """PyActionSprite: Local AI-Powered 2D Character Action Sprite Generation Pipeline."""
 
+__version__ = "0.1.0"
+
 from py_action_sprite.core.actions import (
     ActionRegistry,
     AttackAction,
@@ -68,8 +70,7 @@ from py_action_sprite.domain import (
 )
 
 from py_action_sprite.services import ActionSpritePipeline
-
-__version__ = "0.1.0"
+from py_action_sprite.cli import cli, main
 
 __all__ = [
     "__version__",
@@ -84,6 +85,8 @@ __all__ = [
     "BaseKinematicAction",
     "BaseManifestAdapter",
     "Bone",
+    "cli",
+    "main",
     "ConfigurationError",
     "ContourExtractor",
     "DashAction",

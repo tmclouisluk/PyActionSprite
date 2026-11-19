@@ -4,7 +4,7 @@
 > Transform a single static 2D character PNG into an engine-ready animated sprite sequence, packed sprite sheet, and metadata manifest in milliseconds.
 
 [![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/Tests-382%20passed%20(100%25)-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-457%20passed%20(100%25)-brightgreen.svg)](tests/)
 [![Architecture](https://img.shields.io/badge/Architecture-Feature--First%20Clean-orange.svg)](docs/architecture.md)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
@@ -82,6 +82,12 @@ Generate an 8-frame **Run** cycle packed as a horizontal sprite sheet:
 
 ```powershell
 pyactionsprite -i examples/fox_after.png -a run -n 8 -o output/fox_run.png
+```
+
+Generate using **ComfyUI Generative Diffusion** (SD 1.5 + ControlNet OpenPose + IP-Adapter):
+
+```powershell
+pyactionsprite -i examples/fox_after.png -a run -n 8 --engine comfyui --comfyui-server 127.0.0.1:8188 -o output/fox_run_diffusion.png
 ```
 
 Generate a 6-frame **Jump** animation packed in a **Grid layout** with **Unity metadata**:

@@ -49,11 +49,10 @@ class TPSConfig:
 class TPSModelManager:
     """Manages downloading, local storage, and path resolution for TPSMM ONNX models."""
 
-    # Official community ONNX weights
-    RELEASE_URLS = {
-        "kp_detector.onnx": "https://github.com/instant-high/Thin-plate-spline-motion-model-ONNX/releases/download/v1.0.0/kp_detector.onnx",
-        "inpainting_generator.onnx": "https://github.com/instant-high/Thin-plate-spline-motion-model-ONNX/releases/download/v1.0.0/inpainting_generator.onnx",
-    }
+    # Official community ONNX weights archive
+    RELEASE_ZIP_URL = (
+        "https://github.com/instant-high/Thin-plate-spline-motion-model-ONNX/releases/download/tpsmm-onnx/tpsmm_onnx_models_v2.zip"
+    )
 
     def __init__(self, config: Optional[TPSConfig] = None) -> None:
         self.config = config if config is not None else TPSConfig()
@@ -64,14 +63,20 @@ class TPSModelManager:
 
     @property
     def generator_path(self) -> Path:
-        return self.config.model_dir / self.config.generator_filename
+        primary = self.config.model_dir / self.config.generator_filename
+        if primary.exists():
+            return primary
+        alt = self.config.model_dir / "tpsmm_rel.onnx"
+        if alt.exists():
+            return alt
+        return primary
 
     def models_exist(self) -> bool:
         """Check whether both required ONNX model files exist locally."""
         return self.kp_detector_path.exists() and self.generator_path.exists()
 
     def ensure_models(self) -> Tuple[Path, Path]:
-        """Ensure model weights exist, downloading if auto_download is enabled."""
+        """Ensure model weights exist, downloading and unpacking if auto_download is enabled."""
         if self.models_exist():
             return self.kp_detector_path, self.generator_path
 
@@ -79,22 +84,50 @@ class TPSModelManager:
             raise ModelNotFoundError(
                 f"Required TPSMM ONNX model files not found in '{self.config.model_dir}'. "
                 f"Missing: '{self.config.kp_detector_filename}' or '{self.config.generator_filename}'. "
-                f"Please download the weights into '{self.config.model_dir}' or enable auto_download."
+                f"You can download the models archive from:\n"
+                f"{self.RELEASE_ZIP_URL}\n"
+                f"and extract 'kp_detector.onnx' and 'tpsmm_rel.onnx' into '{self.config.model_dir}'."
             )
 
         self.config.model_dir.mkdir(parents=True, exist_ok=True)
-        # Attempt download if urllib is available
+        zip_dest = self.config.model_dir / "tpsmm_models.zip"
+
+        import shutil
         import urllib.request
-        for fname, url in self.RELEASE_URLS.items():
-            dest = self.config.model_dir / fname
-            if not dest.exists():
-                try:
-                    urllib.request.urlretrieve(url, dest)
-                except Exception as e:
-                    raise ModelNotFoundError(
-                        f"Failed to auto-download '{fname}' from '{url}': {e}. "
-                        f"Please place '{fname}' into '{self.config.model_dir}' manually."
-                    ) from e
+        import zipfile
+
+        try:
+            # Download with custom User-Agent header (required for GitHub Releases)
+            req = urllib.request.Request(
+                self.RELEASE_ZIP_URL,
+                headers={"User-Agent": "PyActionSprite/0.1.0"},
+            )
+            with urllib.request.urlopen(req) as resp, open(zip_dest, "wb") as out_file:
+                shutil.copyfileobj(resp, out_file)
+
+            # Unpack ONNX models
+            with zipfile.ZipFile(zip_dest, "r") as zf:
+                zf.extractall(self.config.model_dir)
+
+            # Ensure inpainting_generator.onnx alias exists if tpsmm_rel.onnx was unpacked
+            rel_path = self.config.model_dir / "tpsmm_rel.onnx"
+            gen_path = self.config.model_dir / self.config.generator_filename
+            if rel_path.exists() and not gen_path.exists():
+                shutil.copyfile(rel_path, gen_path)
+
+            # Clean up temporary zip
+            if zip_dest.exists():
+                zip_dest.unlink()
+
+        except Exception as e:
+            if zip_dest.exists():
+                zip_dest.unlink()
+            raise ModelNotFoundError(
+                f"Failed to auto-download TPSMM ONNX models from '{self.RELEASE_ZIP_URL}': {e}.\n"
+                f"Please download the zip manually from:\n"
+                f"{self.RELEASE_ZIP_URL}\n"
+                f"and extract 'kp_detector.onnx' and 'tpsmm_rel.onnx' into '{self.config.model_dir}'."
+            ) from e
 
         return self.kp_detector_path, self.generator_path
 
@@ -258,6 +291,21 @@ class NeuralWarpingEngine(IAnimationEngine):
         dx, dy = pose.root_offset
         return rig.vertices + np.array([dx, dy], dtype=np.float32)
 
+    @staticmethod
+    def _extract_input_names(session: Any) -> List[str]:
+        """Safely extract string input names from an ONNX session or mock."""
+        if hasattr(session, "get_inputs"):
+            try:
+                inputs = session.get_inputs()
+                names: List[str] = []
+                for inp in inputs:
+                    if hasattr(inp, "name") and isinstance(inp.name, str):
+                        names.append(inp.name)
+                return names
+            except Exception:
+                return []
+        return []
+
     def render_frame(
         self,
         image: Union[np.ndarray, Image.Image, Path, str],
@@ -274,51 +322,75 @@ class NeuralWarpingEngine(IAnimationEngine):
         src_tensor, pad_info = self.preprocess_image(rgba, target_size=self.config.target_size)
 
         # 1. Keypoint Detector on source
-        kp_outputs = self._kp_session.run(None, {"source_image": src_tensor})
+        kp_input_names = self._extract_input_names(self._kp_session)
+        if kp_input_names:
+            kp_feed = {kp_input_names[0]: src_tensor}
+        else:
+            kp_feed = {"source": src_tensor, "source_image": src_tensor}
+
+        kp_outputs = self._kp_session.run(None, kp_feed)
         kp_src_val = kp_outputs[0]  # Shape: (1, K, 2)
-        kp_src_jac = kp_outputs[1]  # Shape: (1, K, 2, 2)
+        kp_src_jac = kp_outputs[1] if len(kp_outputs) > 1 else None
 
         # 2. Driving keypoint displacement from pose rotations & root offset
         dx, dy = pose.root_offset
-        scale_x = dx / float(rgba.shape[1])
-        scale_y = dy / float(rgba.shape[0])
+        scale_x = (2.0 * dx) / float(max(1, rgba.shape[1]))
+        scale_y = (2.0 * dy) / float(max(1, rgba.shape[0]))
 
         kp_drv_val = np.copy(kp_src_val)
-        kp_drv_val[:, :, 0] += scale_x
-        kp_drv_val[:, :, 1] += scale_y
+        kp_drv_val[:, :, 0] = np.clip(kp_drv_val[:, :, 0] + scale_x, -1.0, 1.0)
+        kp_drv_val[:, :, 1] = np.clip(kp_drv_val[:, :, 1] + scale_y, -1.0, 1.0)
 
         # Apply limb angle displacement to keypoints
+        half_k = max(1, kp_drv_val.shape[1] // 2)
         l_hip_rot = math.radians(pose.joint_rotations.get("left_hip", 0.0))
         r_hip_rot = math.radians(pose.joint_rotations.get("right_hip", 0.0))
-        kp_drv_val[:, :5, 0] += float(0.05 * math.sin(l_hip_rot))
-        kp_drv_val[:, 5:, 0] += float(0.05 * math.sin(r_hip_rot))
+        kp_drv_val[:, :half_k, 0] = np.clip(
+            kp_drv_val[:, :half_k, 0] + float(0.05 * math.sin(l_hip_rot)), -1.0, 1.0
+        )
+        kp_drv_val[:, half_k:, 0] = np.clip(
+            kp_drv_val[:, half_k:, 0] + float(0.05 * math.sin(r_hip_rot)), -1.0, 1.0
+        )
 
-        kp_drv_jac = np.copy(kp_src_jac)
+        kp_drv_jac = np.copy(kp_src_jac) if kp_src_jac is not None else None
 
         # 3. Dense motion & inpainting generator
-        gen_inputs = {
+        tensor_lookup: Dict[str, Any] = {
+            "source": src_tensor,
+            "kp_source": kp_src_val,
+            "driving": src_tensor,
+            "kp_driving": kp_drv_val,
             "source_image": src_tensor,
-            "kp_driving_value": kp_drv_val,
+            "driving_image": src_tensor,
             "kp_source_value": kp_src_val,
-            "kp_driving_jacobian": kp_drv_jac,
-            "kp_source_jacobian": kp_src_jac,
+            "kp_driving_value": kp_drv_val,
         }
-        # Feed all inputs accepted by model
-        session_input_names: List[str] = []
-        if hasattr(self._generator_session, "get_inputs"):
-            try:
-                session_input_names = [inp.name for inp in self._generator_session.get_inputs()]
-            except Exception:
-                session_input_names = []
+        if kp_src_jac is not None:
+            tensor_lookup["kp_source_jacobian"] = kp_src_jac
+        if kp_drv_jac is not None:
+            tensor_lookup["kp_driving_jacobian"] = kp_drv_jac
 
-        if session_input_names:
-            filtered_inputs = {k: v for k, v in gen_inputs.items() if k in session_input_names}
-            if not filtered_inputs:
-                filtered_inputs = {session_input_names[0]: src_tensor}
+        gen_input_names = self._extract_input_names(self._generator_session)
+        if gen_input_names:
+            gen_feed: Dict[str, Any] = {}
+            for name in gen_input_names:
+                if name in tensor_lookup:
+                    gen_feed[name] = tensor_lookup[name]
+                elif "kp" in name.lower():
+                    gen_feed[name] = kp_drv_val if "driv" in name.lower() else kp_src_val
+                else:
+                    gen_feed[name] = src_tensor
         else:
-            filtered_inputs = gen_inputs
+            gen_feed = {
+                "source": src_tensor,
+                "source_image": src_tensor,
+                "kp_source": kp_src_val,
+                "kp_source_value": kp_src_val,
+                "kp_driving": kp_drv_val,
+                "kp_driving_value": kp_drv_val,
+            }
 
-        gen_outputs = self._generator_session.run(None, filtered_inputs)
+        gen_outputs = self._generator_session.run(None, gen_feed)
         warped_rgb_tensor = gen_outputs[0]
 
         # 4. Unpad to original size
@@ -326,14 +398,37 @@ class NeuralWarpingEngine(IAnimationEngine):
 
         # 5. Extract alpha and composite
         orig_alpha = rgba[:, :, 3]
-        # Inpainted alpha thresholding with smooth edge falloff
-        gray = cv2.cvtColor(restored_rgb, cv2.COLOR_RGB2GRAY)
-        alpha = np.where(gray > 15, 255, (gray.astype(np.float32) / 15.0 * 255.0)).astype(np.uint8)
-        alpha = cv2.medianBlur(alpha, 3)
+        if np.all(orig_alpha == 255):
+            out_rgba = np.dstack([restored_rgb, orig_alpha])
+        else:
+            M_shift = np.float32([[1, 0, dx], [0, 1, dy]])
+            shifted_mask = cv2.warpAffine(
+                orig_alpha,
+                M_shift,
+                (rgba.shape[1], rgba.shape[0]),
+                borderMode=cv2.BORDER_CONSTANT,
+                borderValue=0,
+            )
+            kernel_size = max(5, int(min(rgba.shape[:2]) * 0.05) | 1)
+            kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (kernel_size, kernel_size))
+            dilated_silhouette = cv2.dilate(shifted_mask, kernel)
 
-        out_rgba = np.dstack([restored_rgb, alpha])
+            gray = cv2.cvtColor(restored_rgb, cv2.COLOR_RGB2GRAY)
+            bright_alpha = np.where(
+                gray > 15, 255, (gray.astype(np.float32) / 15.0 * 255.0)
+            ).astype(np.uint8)
+            dark_character = np.where(
+                (dilated_silhouette > 50) & (gray <= 15), 255, 0
+            ).astype(np.uint8)
+            alpha = np.maximum(bright_alpha, dark_character)
+            alpha = np.where(dilated_silhouette > 0, alpha, 0).astype(np.uint8)
+            alpha = cv2.medianBlur(alpha, 3)
 
-        if canvas_size is not None and (canvas_size[0] != rgba.shape[1] or canvas_size[1] != rgba.shape[0]):
+            out_rgba = np.dstack([restored_rgb, alpha])
+
+        if canvas_size is not None and (
+            canvas_size[0] != rgba.shape[1] or canvas_size[1] != rgba.shape[0]
+        ):
             out_rgba = cv2.resize(out_rgba, canvas_size, interpolation=cv2.INTER_LINEAR)
 
         return Frame(

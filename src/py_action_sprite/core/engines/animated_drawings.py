@@ -302,27 +302,36 @@ class AnimatedDrawingsEngine(IAnimationEngine):
                 borderValue=(0, 0, 0, 0),
             )
 
-            # Fast Porter-Duff Source-Over alpha blend
-            src_a = (warped[:, :, 3].astype(np.float32)) / 255.0
-            dst_a = (canvas[:, :, 3].astype(np.float32)) / 255.0
-
-            src_mask = src_a > 0.0
-            if not np.any(src_mask):
+            # Fast Porter-Duff Source-Over alpha blend on bounding box
+            alpha_chan = warped[:, :, 3]
+            ys, xs = np.where(alpha_chan > 0)
+            if len(xs) == 0:
                 continue
 
-            # Standard Over operator
+            ymin, ymax = int(ys.min()), int(ys.max() + 1)
+            xmin, xmax = int(xs.min()), int(xs.max() + 1)
+
+            w_sub = warped[ymin:ymax, xmin:xmax]
+            c_sub = canvas[ymin:ymax, xmin:xmax]
+
+            src_a = w_sub[:, :, 3:4].astype(np.float32) / 255.0
+            dst_a = c_sub[:, :, 3:4].astype(np.float32) / 255.0
+
             out_a = src_a + dst_a * (1.0 - src_a)
-            active_mask = out_a > 1e-4
+            active_mask = (out_a > 1e-4).squeeze(-1)
 
-            for c in range(3):
-                src_c = warped[:, :, c].astype(np.float32)
-                dst_c = canvas[:, :, c].astype(np.float32)
-                out_c = (src_c * src_a + dst_c * dst_a * (1.0 - src_a))
-                canvas[active_mask, c] = np.clip(
-                    out_c[active_mask] / out_a[active_mask], 0.0, 255.0
-                ).astype(np.uint8)
+            src_rgb = w_sub[:, :, :3].astype(np.float32)
+            dst_rgb = c_sub[:, :, :3].astype(np.float32)
 
-            canvas[:, :, 3] = np.clip(out_a * 255.0, 0.0, 255.0).astype(np.uint8)
+            out_rgb = (src_rgb * src_a + dst_rgb * dst_a * (1.0 - src_a))
+            denom = np.maximum(out_a, 1e-4)
+
+            c_sub[active_mask, :3] = np.clip(
+                out_rgb[active_mask] / denom[active_mask], 0.0, 255.0
+            ).astype(np.uint8)
+            c_sub[:, :, 3] = np.clip(out_a.squeeze(-1) * 255.0, 0.0, 255.0).astype(np.uint8)
+
+            canvas[ymin:ymax, xmin:xmax] = c_sub
 
         return Frame(
             index=frame_index,

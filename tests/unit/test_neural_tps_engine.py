@@ -138,3 +138,30 @@ class TestNeuralWarpingEngine:
         for i, f in enumerate(frames):
             assert f.index == i
             assert pytest.approx(f.duration_ms, 0.1) == 1000.0 / 12.0
+
+    def test_real_onnx_model_inference_when_present(self, sample_rgba_image):
+        """Verify real ONNX runtime inference without input name or feed mismatches."""
+        manager = TPSModelManager()
+        if not manager.models_exist():
+            pytest.skip("TPSMM ONNX models not downloaded locally in cache.")
+
+        engine = NeuralWarpingEngine()
+        pose = PoseTransform(
+            phase=0.5,
+            joint_rotations={"left_hip": 15.0, "right_hip": -15.0},
+            root_offset=(2.0, -1.0),
+        )
+
+        frame = engine.render_frame(
+            image=sample_rgba_image,
+            rig=RigModel(keypoints={}),
+            pose=pose,
+            frame_index=0,
+            duration_ms=83.33,
+        )
+
+        assert isinstance(frame, Frame)
+        assert frame.width == sample_rgba_image.shape[1]
+        assert frame.height == sample_rgba_image.shape[0]
+        assert frame.image.shape == (256, 256, 4)
+        assert frame.image.dtype == np.uint8

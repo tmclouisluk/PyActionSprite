@@ -29,6 +29,8 @@ def test_workflow_builder_default_structure():
     assert "KSampler" in class_types
     assert "VAEDecode" in class_types
     assert "SaveImage" in class_types
+    assert "IPAdapterUnifiedLoader" in class_types
+    assert "IPAdapter" in class_types
 
 
 def test_workflow_builder_custom_config():

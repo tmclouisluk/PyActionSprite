@@ -104,13 +104,21 @@ pyactionsprite -i "assets/characters/*.png" -a run -n 8 -o "output/sprites/"
 
 ### 3. Interactive Web Studio
 
-Launch the local Gradio playground in your browser:
+Launch the local Gradio playground in your browser with ComfyUI backend automatically managed:
 
 ```powershell
-pyactionsprite-web --port 7860
+# One-click start (launches both Web Studio and ComfyUI backend)
+.\start_studio.ps1
+# or double-click start_studio.bat
+```
+
+Alternatively, launch via the CLI:
+```powershell
+pyactionsprite-web --with-comfyui --port 7860
 ```
 
 * **Drag-and-Drop:** Upload any PNG or JPG character.
+* **ComfyUI Integration:** In *Advanced Pipeline Settings*, select `comfyui` engine, check server health, or click **🚀 Start ComfyUI** on demand.
 * **Interactive Player:** Live frame-by-frame scrubbing.
 * **Onion Skinning:** Toggle 3-tier motion registration (Red = Previous frame, Cyan = Next frame).
 * **Instant Export:** Download packed Atlas PNG, ZIP of individual frames, engine manifest JSON, or preview GIF.

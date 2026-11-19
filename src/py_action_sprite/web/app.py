@@ -20,6 +20,7 @@ import gradio as gr
 import numpy as np
 from PIL import Image
 
+from py_action_sprite.core.engines.comfyui.process import ComfyUIManager
 from py_action_sprite.core.postprocess.onion_skin import OnionSkinRenderer
 from py_action_sprite.domain.enums import ActionType, AtlasLayout, ManifestFormat
 from py_action_sprite.domain.exceptions import ConfigurationError, PyActionSpriteError
@@ -365,11 +366,20 @@ def build_web_studio(
                         value="animated_drawings",
                         info="animated_drawings: Meta 2.5D Puppet | comfyui: SD 1.5 + OpenPose + IP-Adapter | neural_tps: ONNX Flow | procedural: Mesh",
                     )
-                    comfyui_server_input = gr.Textbox(
-                        label="ComfyUI Server Address",
-                        value="127.0.0.1:8188",
-                        placeholder="127.0.0.1:8188",
-                        info="Host:port for ComfyUI API backend (used when engine is 'comfyui')",
+                    with gr.Row():
+                        comfyui_server_input = gr.Textbox(
+                            label="ComfyUI Server Address",
+                            value="127.0.0.1:8188",
+                            placeholder="127.0.0.1:8188",
+                            info="Host:port for ComfyUI API backend (used when engine is 'comfyui')",
+                            scale=3,
+                        )
+                        launch_comfy_btn = gr.Button("🚀 Start ComfyUI", size="sm", scale=1)
+                        refresh_comfy_btn = gr.Button("🔄 Status", size="sm", scale=1)
+                    comfy_status_box = gr.Markdown(
+                        value="🟢 ComfyUI Server is Online"
+                        if ComfyUIManager().is_server_running()
+                        else "🔴 ComfyUI Server is Offline (click 'Start ComfyUI' to launch)"
                     )
                     with gr.Row():
                         squash_checkbox = gr.Checkbox(
@@ -474,24 +484,37 @@ def build_web_studio(
                     "⚠️ Please upload a character image first.",
                 )
 
-            res = studio.generate_animation(
-                image=img,
-                action=act,
-                number_of_frames=int(n_frames),
-                fps=int(fps_val),
-                layout=lay,
-                manifest_format=man_fmt,
-                squash_stretch=squash,
-                ground_alignment=anchor,
-                refine_edges=refine,
-                engine=eng,
-                comfyui_server=comfy_srv,
-            )
+            try:
+                res = studio.generate_animation(
+                    image=img,
+                    action=act,
+                    number_of_frames=int(n_frames),
+                    fps=int(fps_val),
+                    layout=lay,
+                    manifest_format=man_fmt,
+                    squash_stretch=squash,
+                    ground_alignment=anchor,
+                    refine_edges=refine,
+                    engine=eng,
+                    comfyui_server=comfy_srv,
+                )
+            except Exception as err:
+                return (
+                    None,
+                    None,
+                    None,
+                    gr.Slider(minimum=0, maximum=1, value=0),
+                    None,
+                    None,
+                    None,
+                    None,
+                    f"❌ Generation Error: {err}",
+                )
 
             display_img = (
                 res.onion_skin_image if onion_active else res.current_frame_image
             )
-            max_idx = max(0, res.total_frames - 1)
+            max_idx = max(1, res.total_frames - 1)
 
             # Find atlas path
             atlas_path = None
@@ -505,7 +528,7 @@ def build_web_studio(
                 display_img,
                 res.gif_path,
                 res.atlas_image,
-                gr.Slider(maximum=max_idx, value=0),
+                gr.Slider(minimum=0, maximum=max_idx, value=0),
                 atlas_path or res.gif_path,
                 res.zip_path,
                 res.manifest_path,
@@ -566,6 +589,35 @@ def build_web_studio(
             outputs=[player_display],
         )
 
+        def on_refresh_comfy_status(srv_addr: str) -> str:
+            target_url = f"http://{srv_addr}" if not srv_addr.startswith("http") else srv_addr
+            mgr = ComfyUIManager(base_url=target_url)
+            if mgr.is_server_running():
+                return f"🟢 ComfyUI Server ({srv_addr}) is Online"
+            return f"🔴 ComfyUI Server ({srv_addr}) is Offline"
+
+        def on_launch_comfy_server(srv_addr: str) -> str:
+            target_url = f"http://{srv_addr}" if not srv_addr.startswith("http") else srv_addr
+            mgr = ComfyUIManager(base_url=target_url)
+            if mgr.is_server_running():
+                return f"🟢 ComfyUI Server ({srv_addr}) is already Online"
+            try:
+                mgr.start_server(lowvram=True, wait_ready=True, timeout=25.0)
+                return f"🟢 ComfyUI Server ({srv_addr}) started successfully!"
+            except Exception as e:
+                return f"❌ Failed to start ComfyUI: {e}"
+
+        refresh_comfy_btn.click(
+            fn=on_refresh_comfy_status,
+            inputs=[comfyui_server_input],
+            outputs=[comfy_status_box],
+        )
+        launch_comfy_btn.click(
+            fn=on_launch_comfy_server,
+            inputs=[comfyui_server_input],
+            outputs=[comfy_status_box],
+        )
+
     return demo
 
 
@@ -604,8 +656,18 @@ def build_web_studio(
     show_default=True,
     help="Automatically open browser window on launch.",
 )
-def cli_main(host: str, port: int, share: bool, inbrowser: bool) -> None:
+@click.option(
+    "--with-comfyui/--no-comfyui",
+    default=False,
+    show_default=True,
+    help="Automatically launch local ComfyUI server in the background.",
+)
+def cli_main(host: str, port: int, share: bool, inbrowser: bool, with_comfyui: bool) -> None:
     """Launch the Gradio web application."""
+    if with_comfyui:
+        mgr = ComfyUIManager()
+        mgr.start_server(lowvram=True, wait_ready=True)
+
     demo = build_web_studio()
     demo.launch(
         server_name=host,

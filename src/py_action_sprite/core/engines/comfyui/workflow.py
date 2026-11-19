@@ -62,27 +62,22 @@ class ComfyUIWorkflowBuilder:
                 }
             },
             "3": {
-                "class_type": "IPAdapterModelLoader",
+                "class_type": "IPAdapterUnifiedLoader",
                 "inputs": {
-                    "ipadapter_file": self.config.ip_adapter_file
+                    "model": ["1", 0],
+                    "preset": "STANDARD (medium strength)"
                 }
             },
             "4": {
-                "class_type": "CLIPVisionLoader",
+                "class_type": "IPAdapter",
                 "inputs": {
-                    "clip_name": self.config.clip_vision_file
-                }
-            },
-            "5": {
-                "class_type": "IPAdapterApply",
-                "inputs": {
-                    "model": ["1", 0],
-                    "ipadapter": ["3", 0],
+                    "model": ["3", 0],
+                    "ipadapter": ["3", 1],
                     "image": ["2", 0],
-                    "clip_vision": ["4", 0],
                     "weight": float(self.config.ip_adapter_weight),
                     "start_at": 0.0,
-                    "end_at": 1.0
+                    "end_at": 1.0,
+                    "weight_type": "standard"
                 }
             },
             "6": {
@@ -131,7 +126,7 @@ class ComfyUIWorkflowBuilder:
             "12": {
                 "class_type": "KSampler",
                 "inputs": {
-                    "model": ["5", 0],
+                    "model": ["4", 0],
                     "positive": ["9", 0],
                     "negative": ["10", 0],
                     "latent_image": ["11", 0],

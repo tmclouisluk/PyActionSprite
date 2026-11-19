@@ -262,3 +262,21 @@ class TestWebStudioCLI:
         assert "--port" in result.output
         assert "--host" in result.output
         assert "--share" in result.output
+        assert "--with-comfyui" in result.output
+
+    def test_cli_launches_comfyui(self):
+        from unittest.mock import MagicMock, patch
+        from click.testing import CliRunner
+        from py_action_sprite.web.app import cli_main
+
+        runner = CliRunner()
+        with patch("py_action_sprite.web.app.ComfyUIManager") as mock_mgr_cls:
+            mock_mgr = MagicMock()
+            mock_mgr_cls.return_value = mock_mgr
+            with patch("py_action_sprite.web.app.build_web_studio") as mock_build:
+                mock_demo = MagicMock()
+                mock_build.return_value = mock_demo
+
+                result = runner.invoke(cli_main, ["--with-comfyui", "--no-inbrowser"])
+                assert result.exit_code == 0
+                mock_mgr.start_server.assert_called_once_with(lowvram=True, wait_ready=True)

@@ -213,12 +213,13 @@ class ComfyUIConfig(BaseModel):
     controlnet_strength: float = Field(default=0.90, ge=0.0, le=2.0)
     steps: int = Field(default=20, ge=1, le=100)
     cfg_scale: float = Field(default=7.0, ge=1.0, le=30.0)
-    sampler_name: str = "euler_a"
+    sampler_name: str = "euler_ancestral"
     scheduler: str = "karras"
     denoise: float = Field(default=1.0, ge=0.0, le=1.0)
     positive_prompt_prefix: str = "masterpiece, best quality, 2d game sprite sheet, clean colors, solid green background"
     negative_prompt: str = "low quality, worst quality, realistic, complex background, blurry, deformed"
-    timeout_seconds: float = Field(default=180.0, ge=5.0)
+    target_cell_size: int = Field(default=192, ge=64, le=512)
+    timeout_seconds: float = Field(default=300.0, ge=5.0)
 
 
 class PipelineConfig(BaseModel):

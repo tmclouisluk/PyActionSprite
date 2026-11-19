@@ -153,12 +153,19 @@ class ActionSpritePipeline:
         character_rig = rig if rig is not None else build_rig(clean_character)
 
         # 4. Resolve generation engine backend
-        if engine is not None:
-            active_engine = EngineFactory.create_engine(engine)
+        if isinstance(engine, IAnimationEngine):
+            active_engine = engine
+        elif engine is not None and self.engine is not None and self.engine.name == str(engine).lower():
+            active_engine = self.engine
+        elif engine is not None:
+            engine_kwargs = {"config": effective_config.comfyui_config} if str(engine).lower() == "comfyui" else {}
+            active_engine = EngineFactory.create_engine(engine, **engine_kwargs)
         elif config is not None and config.engine and config.engine != self.engine.name:
-            active_engine = EngineFactory.create_engine(config.engine)
+            engine_kwargs = {"config": effective_config.comfyui_config} if config.engine == "comfyui" else {}
+            active_engine = EngineFactory.create_engine(config.engine, **engine_kwargs)
         elif effective_config.engine and effective_config.engine != self.engine.name:
-            active_engine = EngineFactory.create_engine(effective_config.engine)
+            engine_kwargs = {"config": effective_config.comfyui_config} if effective_config.engine == "comfyui" else {}
+            active_engine = EngineFactory.create_engine(effective_config.engine, **engine_kwargs)
         else:
             active_engine = self.engine
 
@@ -320,13 +327,22 @@ class ActionSpritePipeline:
     ) -> PipelineConfig:
         """Merge base PipelineConfig with explicitly supplied keyword overrides."""
         clean_overrides = {k: v for k, v in overrides.items() if v is not None}
+        comfyui_server = clean_overrides.pop("comfyui_server", None)
+
+        if "engine" in clean_overrides and isinstance(clean_overrides["engine"], IAnimationEngine):
+            clean_overrides["engine"] = clean_overrides["engine"].name
 
         if config is not None:
             config_dict = config.model_dump()
             config_dict.update(clean_overrides)
-            return PipelineConfig(**config_dict)
+            res_config = PipelineConfig(**config_dict)
+        else:
+            res_config = PipelineConfig(**clean_overrides)
 
-        return PipelineConfig(**clean_overrides)
+        if comfyui_server:
+            res_config.comfyui_config.server_address = str(comfyui_server)
+
+        return res_config
 
     def _export_assets(
         self,

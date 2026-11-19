@@ -1,5 +1,6 @@
 """Engine factory for dynamically instantiating animation generation engines."""
 
+import inspect
 from typing import Any, Callable, Dict, List, Optional, Type, Union
 
 from py_action_sprite.domain.enums import EngineType
@@ -81,7 +82,12 @@ class EngineFactory:
 
         engine_cls = cls._registry[key]
         if isinstance(engine_cls, type):
-            return engine_cls(**kwargs)
+            sig = inspect.signature(engine_cls.__init__)
+            accepts_var_kwargs = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values())
+            if accepts_var_kwargs:
+                return engine_cls(**kwargs)
+            valid_args = {k: v for k, v in kwargs.items() if k in sig.parameters}
+            return engine_cls(**valid_args)
         elif callable(engine_cls):
             return engine_cls(**kwargs)
         raise ValueError(f"Invalid engine registry entry for '{key}': {engine_cls}")

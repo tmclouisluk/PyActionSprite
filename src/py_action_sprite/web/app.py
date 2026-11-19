@@ -128,6 +128,7 @@ class WebStudioService:
         ground_alignment: bool = True,
         refine_edges: bool = True,
         engine: str = "animated_drawings",
+        comfyui_server: str = "127.0.0.1:8188",
     ) -> WebStudioGenerationResult:
         """Execute the end-to-end generation pipeline and cache results for UI interaction.
 
@@ -170,6 +171,7 @@ class WebStudioService:
             ground_alignment=bool(ground_alignment),
             refine_edges=bool(refine_edges),
             engine=engine,
+            comfyui_server=comfyui_server,
             output_path=atlas_out_path,
             export_gif=True,
             export_json=True,
@@ -356,12 +358,18 @@ def build_web_studio(
                         choices=manifest_choices,
                         value="generic",
                     )
-                    engine_choices = ["animated_drawings", "neural_tps", "procedural"]
+                    engine_choices = ["animated_drawings", "neural_tps", "procedural", "comfyui"]
                     engine_dropdown = gr.Dropdown(
                         label="Animation Generation Engine",
                         choices=engine_choices,
                         value="animated_drawings",
-                        info="animated_drawings: Meta 2.5D Puppet (100% sharp) | neural_tps: ONNX Flow | procedural: Legacy Mesh",
+                        info="animated_drawings: Meta 2.5D Puppet | comfyui: SD 1.5 + OpenPose + IP-Adapter | neural_tps: ONNX Flow | procedural: Mesh",
+                    )
+                    comfyui_server_input = gr.Textbox(
+                        label="ComfyUI Server Address",
+                        value="127.0.0.1:8188",
+                        placeholder="127.0.0.1:8188",
+                        info="Host:port for ComfyUI API backend (used when engine is 'comfyui')",
                     )
                     with gr.Row():
                         squash_checkbox = gr.Checkbox(
@@ -450,6 +458,7 @@ def build_web_studio(
             anchor: bool,
             refine: bool,
             eng: str,
+            comfy_srv: str,
             onion_active: bool,
         ):
             if img is None:
@@ -476,6 +485,7 @@ def build_web_studio(
                 ground_alignment=anchor,
                 refine_edges=refine,
                 engine=eng,
+                comfyui_server=comfy_srv,
             )
 
             display_img = (
@@ -516,6 +526,7 @@ def build_web_studio(
                 anchor_checkbox,
                 refine_checkbox,
                 engine_dropdown,
+                comfyui_server_input,
                 onion_skin_checkbox,
             ],
             outputs=[

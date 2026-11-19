@@ -180,8 +180,14 @@ def _resolve_batch_inputs(input_pattern: str) -> List[Path]:
     "--engine",
     default="animated_drawings",
     show_default=True,
-    type=click.Choice(["animated_drawings", "neural_tps", "procedural"], case_sensitive=False),
+    type=click.Choice(["animated_drawings", "neural_tps", "procedural", "comfyui"], case_sensitive=False),
     help="Animation generation engine backend.",
+)
+@click.option(
+    "--comfyui-server",
+    default="127.0.0.1:8188",
+    show_default=True,
+    help="Server address for ComfyUI API backend (when --engine comfyui is used).",
 )
 @click.option(
     "--margin",
@@ -231,6 +237,7 @@ def cli(
     refine_edges: bool,
     margin: int,
     engine: str,
+    comfyui_server: str,
     batch: bool,
     quiet: bool,
     verbose: bool,
@@ -322,6 +329,7 @@ def cli(
                         clean_input=clean_input,
                         refine_edges=refine_edges,
                         engine=engine.lower(),
+                        comfyui_server=comfyui_server,
                     )
                     duration = time.perf_counter() - t0
                     results.append((item, res, duration))
@@ -396,6 +404,7 @@ def cli(
                         clean_input=clean_input,
                         refine_edges=refine_edges,
                         engine=engine.lower(),
+                        comfyui_server=comfyui_server,
                     )
 
                 duration = time.perf_counter() - t0

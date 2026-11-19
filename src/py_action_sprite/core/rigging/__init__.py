@@ -9,6 +9,11 @@ from PIL import Image
 from py_action_sprite.domain.exceptions import RiggingError
 from py_action_sprite.domain.models import RigModel
 from py_action_sprite.core.rigging.joint_detector import JointDetector, JointEstimator
+from py_action_sprite.core.rigging.layer_segmenter import (
+    CharacterLayer,
+    JointSocketDilator,
+    LayerSegmenter,
+)
 from py_action_sprite.core.rigging.mesh_generator import (
     ContourExtractor,
     DelaunayMeshGenerator,
@@ -62,11 +67,14 @@ def build_rig(
 
 
 __all__ = [
+    "CharacterLayer",
     "ContourExtractor",
     "DelaunayMeshGenerator",
-    "MeshGenerator",
     "JointDetector",
     "JointEstimator",
+    "JointSocketDilator",
+    "LayerSegmenter",
+    "MeshGenerator",
     "SkinningEngine",
     "SkinningWeights",
     "build_rig",

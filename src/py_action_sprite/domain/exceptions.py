@@ -27,3 +27,8 @@ class ConfigurationError(PyActionSpriteError):
 
 class ManifestError(PyActionSpriteError):
     """Raised when generating, exporting, or validating game engine sprite sheet manifest fails."""
+
+
+class ComfyUIError(PyActionSpriteError):
+    """Raised when communication, upload, queueing, or execution with ComfyUI API fails."""
+

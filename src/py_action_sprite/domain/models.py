@@ -201,6 +201,26 @@ class SpriteAtlas(BaseModel):
         return np.array(self.image.convert("RGBA"))
 
 
+class ComfyUIConfig(BaseModel):
+    """Configuration settings for ComfyUI API backend bridge (SD 1.5 + ControlNet + IP-Adapter)."""
+
+    server_address: str = "127.0.0.1:8188"
+    checkpoint_name: str = "v1-5-pruned-emaonly.safetensors"
+    controlnet_name: str = "control_v11p_sd15_openpose.safetensors"
+    ip_adapter_file: str = "ip-adapter_sd15.safetensors"
+    clip_vision_file: str = "model.safetensors"
+    ip_adapter_weight: float = Field(default=0.80, ge=0.0, le=2.0)
+    controlnet_strength: float = Field(default=0.90, ge=0.0, le=2.0)
+    steps: int = Field(default=20, ge=1, le=100)
+    cfg_scale: float = Field(default=7.0, ge=1.0, le=30.0)
+    sampler_name: str = "euler_a"
+    scheduler: str = "karras"
+    denoise: float = Field(default=1.0, ge=0.0, le=1.0)
+    positive_prompt_prefix: str = "masterpiece, best quality, 2d game sprite sheet, clean colors, solid green background"
+    negative_prompt: str = "low quality, worst quality, realistic, complex background, blurry, deformed"
+    timeout_seconds: float = Field(default=180.0, ge=5.0)
+
+
 class PipelineConfig(BaseModel):
     """Global configuration settings for PyActionSprite pipeline."""
 
@@ -217,6 +237,7 @@ class PipelineConfig(BaseModel):
     squash_stretch_config: SquashStretchConfig = Field(default_factory=SquashStretchConfig)
     margin: int = Field(default=10, ge=0)
     engine: str = Field(default="procedural")
+    comfyui_config: ComfyUIConfig = Field(default_factory=ComfyUIConfig)
     export_frames: bool = False
     export_gif: bool = True
     export_json: bool = True
@@ -262,7 +283,7 @@ class PipelineConfig(BaseModel):
     @field_validator("engine")
     @classmethod
     def _validate_engine(cls, v: str) -> str:
-        valid_engines = {"procedural", "neural_tps", "animated_drawings"}
+        valid_engines = {"procedural", "neural_tps", "animated_drawings", "comfyui"}
         val = str(v).lower().replace("-", "_")
         if val not in valid_engines:
             raise ValueError(f"engine must be one of {valid_engines}, got '{v}'")
